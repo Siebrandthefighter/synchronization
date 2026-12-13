@@ -8,6 +8,12 @@ function extent(traces, minimum) {
   return Math.ceil(peak * 10) / 10;
 }
 
+function roundedLimit(traces) {
+  const peak = extent(traces, 1);
+  const step = 10 ** Math.floor(Math.log10(peak));
+  return Math.ceil(peak / step) * step;
+}
+
 function describe({view, settings, fs, data}, noise, reference) {
   const trace = (name, color, values, dashed = false) => ({name, color, values, dashed});
   const pair = arrays => arrays.map((a, i) => trace(methods[i], receivers[i], a));
@@ -18,8 +24,8 @@ function describe({view, settings, fs, data}, noise, reference) {
     return {rows, x:data.mhz, unit:"MHz"};
   }
   if (view === "tracking") {
-    const offset = extent(data.offset, 1);
-    const phase = extent(data.phase, 1);
+    const offset = roundedLimit(data.offset);
+    const phase = roundedLimit(data.phase);
     const rows = [
       {title:"Offset", traces:[...pair(data.offset.slice(1)), trace("True", mint, data.offset[0], true)],
        low:-offset, high:offset, unit:"kHz"},
@@ -51,7 +57,7 @@ export function draw(canvas, run, noise, reference) {
   ctx.fillStyle = "#090f16";
   ctx.fillRect(0, 0, w, h);
   const small = w < 580;
-  const left = run.view === "tracking" ? 65 : 48, right = w - 22;
+  const left = run.view === "tracking" ? 65 : 55, right = w - 34;
   const width = right - left, tickCount = small ? 4 : 8;
   const rowHeight = (h - 32) / rows.length;
   const label = (text, x, y, color = dim, align = "left", bold = false) => {
@@ -73,14 +79,14 @@ export function draw(canvas, run, noise, reference) {
     const y = rowIndex * rowHeight;
     const top = y + 34, bottom = y + rowHeight - 10;
     let legend = left;
-    if (row.title) legend += label(row.title, 12, y+20, "#e4edf7", "left", true) + 12 - left + 12;
+    if (row.title) legend = label(`${row.title} (${row.unit})`, 12, y+20, "#e4edf7", "left", true) + 24;
     for (const trace of row.traces) {
       ctx.setLineDash(trace.dashed ? [4, 3] : []);
       line(legend, y+16, legend+15, y+16, trace.color, 2);
       ctx.setLineDash([]);
       legend += 21 + label(trace.name, legend+21, y+20, trace.color, "left", true) + (small ? 10 : 22);
     }
-    if (row.unit) label(row.unit, left-10, y+32, dim, "right");
+    if (!row.title && row.unit) label(row.unit, left-10, y+20, dim, "right");
     for (let i=0; i<=tickCount*4; i++) {
       const px = left + width * i / (tickCount * 4);
       line(px, top, px, bottom, i % 4 ? "#15202d" : grid);

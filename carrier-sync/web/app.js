@@ -4,6 +4,7 @@ const $ = selector => document.querySelector(selector);
 const canvas = $("canvas");
 const tabs = document.querySelectorAll("[data-view]");
 const presets = {default:{}, step:{step:20}, noisy:{snr:6}, high:{carrier:50}};
+const zoom = [1, 2, 3, 6, 12, 24, 48, 64];
 const defaults = {}, fields = {};
 let settings = {}, view = "waveform", cycles = 12, start = 0;
 let current, timer, revision = 0, readPoint;
@@ -28,7 +29,8 @@ function addControl(key, [label, unit, min, max, step, initial]) {
       <div class="entry"><input id="${key}" type="number" min="${min}" max="${max}"
         step="${unit ? "any" : 1}" required>${unit}</div>
     </div>
-    <input type="range" aria-label="${label} slider" min="${min}" max="${max}" step="${step}">`;
+    <input type="range" aria-label="${label} slider" min="${min}" max="${max}" step="${step}">
+    <small>Enter ${unit ? "a value" : "an integer"} from ${min} to ${max} ${unit}.</small>`;
   $(unit ? "#basic" : "#advanced").append(block);
   const [number, slider] = block.querySelectorAll("input");
   fields[key] = {number, slider};
@@ -38,13 +40,13 @@ function addControl(key, [label, unit, min, max, step, initial]) {
     changed();
   };
   number.oninput = () => {
-    if (!number.validity.valid) return;
+    if (!number.validity.valid) {
+      update();
+      return;
+    }
     settings[key] = slider.value = number.valueAsNumber;
     fill(slider);
     changed();
-  };
-  number.onblur = () => {
-    if (!number.validity.valid) setField(key, settings[key]);
   };
 }
 
@@ -70,7 +72,14 @@ function update(delay = 0) {
   $("#status").textContent = "Computing";
   $("#status").className = "busy";
   $("#save").disabled = true;
-  const width = cycles * settings.rate / settings.carrier;
+  if (!$("#controls").checkValidity()) {
+    $("#status").textContent = "Paused";
+    $("#error").hidden = false;
+    $("#error").textContent = "Display paused. Check the highlighted signal controls.";
+    return;
+  }
+  const visibleCycles = Math.min(cycles, (settings.bits + settings.preamble) * settings.carrier / settings.rate);
+  const width = visibleCycles * settings.rate / settings.carrier;
   const midpoint = settings.preamble + Math.floor(settings.bits / 2);
   const max = Math.max(0, settings.bits + settings.preamble - width);
   const target = {start:0, payload:settings.preamble, step:midpoint-width/2, manual:start};
@@ -78,9 +87,9 @@ function update(delay = 0) {
   $("#position").max = max;
   $("#position").value = start;
   fill($("#position"));
-  $("#scale").textContent = `${cycles} cycles`;
+  $("#scale").textContent = `${+visibleCycles.toFixed(1)} ${cycles === 1 ? "cycle" : "cycles"}`;
   $("#in").disabled = cycles <= 1;
-  $("#out").disabled = cycles >= 64;
+  $("#out").disabled = cycles >= 64 || max === 0;
   const request = {settings:{...settings}, view, cycles, start};
   timer = setTimeout(async () => {
     try {
@@ -149,7 +158,7 @@ canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
 canvas.onpointermove = e => {
   if (!readPoint) return;
   if (drag) {
-    const delta = (drag.x - e.clientX) / (canvas.clientWidth - 70);
+    const delta = (drag.x - e.clientX) / (canvas.clientWidth - 89);
     pan(drag.start + delta * cycles * settings.rate / settings.carrier);
     return;
   }
@@ -163,17 +172,21 @@ canvas.onpointermove = e => {
 canvas.onpointerleave = () => { $("#cursor").hidden = $("#readout").hidden = true; };
 new ResizeObserver(paint).observe(canvas);
 
+let noticeTimer;
 $("#save").onclick = () => {
   const link = document.createElement("a");
   link.download = `carrier-${current.settings.carrier}MHz-${current.view}.png`;
   link.href = canvas.toDataURL();
   link.click();
+  $("#notice").hidden = false;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => {$("#notice").hidden = true;}, 2200);
 };
 $("#noise").onchange = $("#reference").onchange = paint;
 $("#position").oninput = e => pan(e.target.valueAsNumber);
 $("#jump").onchange = () => update();
-$("#in").onclick = () => {cycles = Math.max(1, Math.floor(cycles/2)); update();};
-$("#out").onclick = () => {cycles = Math.min(64, cycles*2); update();};
+$("#in").onclick = () => {cycles = zoom[zoom.indexOf(cycles)-1]; update();};
+$("#out").onclick = () => {cycles = zoom[zoom.indexOf(cycles)+1]; update();};
 $("#reset").onclick = () => preset("default");
 $("#preset").onchange = e => preset(e.target.value);
 $("#controls").onsubmit = e => e.preventDefault();

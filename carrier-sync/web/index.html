@@ -19,12 +19,13 @@
     </div>
     <div class="actions">
       <span id="status" role="status">Starting</span>
-      <button id="save" disabled>
+      <button id="save" title="Download the displayed plot as a PNG" disabled>
         <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
         Export PNG
       </button>
     </div>
   </header>
+  <output id="notice" hidden>Plot download started</output>
   <main>
     <aside class="panel">
       <div class="row"><h2>Signal controls</h2>

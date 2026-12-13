@@ -1,25 +1,84 @@
-# BPSK carrier synchronization in Python 3.13
+# Carrier Lab · BPSK carrier synchronization in Python 3.13
 
 Compare two independent receivers on the **same complex I/Q samples**: a
 square-law FFT estimator and a second-order Costas loop. The first looks at
 the entire burst, while the second updates its oscillator once per symbol.
 Neither receiver gets the true carrier frequency, phase or payload bits.
 
-## Run
+## Launch the interactive GUI
 
-From the directory containing `carrier_sync.py` (Python 3.13 with `venv`):
+Extract the ZIP first. Open a terminal in the folder containing `gui.py`.
+On Windows with Python 3.13 installed:
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe gui.py
+```
+
+On macOS or Linux:
 
 ```sh
 python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+python gui.py
+```
+
+Keep the terminal open. Your default browser will open Carrier Lab. If it
+doesn't, open the printed `http://127.0.0.1:.../` address on the same computer.
+Press Ctrl+C in the terminal to exit. The GUI runs locally, without cloud
+services or radio hardware. It requires Python on the host; opening the HTML
+file or ZIP on its own doesn't start the simulation.
+
+### Try it
+
+1. Select **50 MHz carrier**, or type a value from 1 to 50 MHz. Adjust symbol
+   rate (1–5 MBd), residual offset, midpoint step, initial phase, Eb/N₀ and
+   loop bandwidth. Open **Frame & random seed** for burst length and seed.
+   Changes rerun the simulation automatically. **Reset** restores 20 MHz.
+2. **Waveform** compares the modulated BPSK signal and both recovered carrier
+   oscillators. Toggle **Show noise** for the actual received RF instead of
+   the clean transmitter trace. **Reference** overlays the unmodulated true
+   carrier with a dashed line. All three panels share the time axis in μs.
+   Use +/− for 1–64 nominal cycles, drag horizontally to pan, or jump to the
+   start, payload or frequency step. Hover to read sample values. **Export
+   PNG** saves the current plot, without the controls and metrics table.
+3. **Spectrum** shows the real received RF and its square after DC removal.
+   Each uses a Hann-windowed FFT with peak-preserving display bins and its
+   own 0 dB reference. Near 50 MHz, look for the squared tone near 100 MHz.
+4. Select **Frequency step** and open **Tracking**. The offset changes halfway
+   through the payload. Compare the constant square-law estimate with the
+   Costas loop as it adjusts. The table scores the payload only.
+
+### RF model
+
+The GUI generates a sampled complex RF burst at `carrier + residual offset`
+with continuous phase and white Gaussian noise. Sampling adapts to provide
+at least 16 samples per cycle at the highest simulated tone and at least 32
+samples per symbol. The scope's **MS/s** value is the simulated sample rate,
+not a hardware throughput claim. The displayed RF is the real component.
+An ideal complex mixer removes the nominal carrier, then an integrate-and-dump
+decimator produces four I/Q samples per symbol for the same two algorithms
+as the command-line simulation. The receiver oscillators are reconstructed
+from each method's own phase and frequency estimates plus the nominal carrier.
+
+The 1–50 MHz range is the **nominal carrier**, not the loop's capture range.
+The offset and step controls each span ±200 kHz. Their combined offset must
+also stay below a quarter of the symbol rate in magnitude. The display pauses
+on invalid settings. Loss of lock at high offsets or low Eb/N₀ is possible.
+
+## Command-line experiments
+
+Use the same environment for the original baseband simulation and tests:
+
+```sh
 python carrier_sync.py
 python carrier_sync.py --step-hz 5 --output results/step
 python -m unittest -v
 ```
 
-On Windows, use `py -3.13 -m venv .venv` and `.venv\Scripts\Activate.ps1`
-in PowerShell. No graphical desktop or radio hardware is required.
+On Windows, replace `python` with `.\.venv\Scripts\python.exe` if needed.
 
 The default run prints a comparison and writes `results/metrics.json` (settings
 and payload metrics) and `results/comparison.png` (constellations, carrier
@@ -33,9 +92,9 @@ python carrier_sync.py --offset-hz -6 --phase-deg 140 --ebn0-db 4 --seed 7 --out
 python carrier_sync.py --step-hz 5 --bandwidth 0.015 --output results/narrow
 ```
 
-## Signal model
+## Baseband signal model
 
-This is a simulation **after nominal carrier downconversion**, with ideal
+The CLI starts **after nominal carrier downconversion**, with ideal
 symbol timing, unit amplitude, rectangular BPSK pulses and additive white
 Gaussian noise. Thus 8 Hz means an 8 Hz residual offset, not the RF carrier.
 For symbol `a[k]` in {-1, +1} and sample time `t = n / (rate * sps)`:
