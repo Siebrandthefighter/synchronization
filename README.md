@@ -1,11 +1,15 @@
-# synchronization
-place for the synchronization project.
+# Carrier Lab · BPSK synchronization
 
-## Carrier synchronization in Python 3.13
+[Download the Python 3.13 GUI and source ZIP](./carrier-sync.zip?raw=true) · [Setup and experiments](./carrier-sync/README.md)
 
-[Download the simulation ZIP](./carrier-sync.zip?raw=true) · [Setup and experiments](./carrier-sync/README.md)
+Extract the ZIP, open a terminal inside `carrier-sync`, and run with Python 3.13:
 
-Compare square-law and Costas loop carrier recovery on the same noisy BPSK
-signal. The simulation generates constellation plots, frequency and phase
-traces, and bit error rates. Extract the ZIP and follow the instructions in
-`carrier-sync/README.md`.
+```sh
+python -m pip install -r requirements.txt
+python gui.py
+```
+
+The GUI opens in your browser. Choose **50 MHz carrier** to compare
+square-law and Costas waveforms, or **Frequency step → Tracking** to see how
+the two receivers react. Change parameters with the sliders or type exact
+values. The original command-line version is included.

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carrier Lab · BPSK synchronization</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
+        <rect width="36" height="36" rx="10" fill="#52e3c2"/>
+        <path d="M5 18h4l3-10 5 20 5-20 4 15 2-5h3" stroke="#0b2425" stroke-width="2.5"/>
+      </svg>
+      <h1>Carrier Lab</h1><span class="subtitle">BPSK synchronization</span>
+    </div>
+    <div class="actions">
+      <span id="status" role="status">Starting</span>
+      <button id="save" title="Download the displayed plot as a PNG" disabled>
+        <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+        Export PNG
+      </button>
+    </div>
+  </header>
+  <output id="notice" hidden>Plot download started</output>
+  <main>
+    <aside class="panel">
+      <div class="row"><h2>Signal controls</h2>
+        <button class="plain" id="reset"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reset</button>
+      </div>
+      <select id="preset" aria-label="Signal preset">
+        <option value="default">Steady carrier</option>
+        <option value="step">Frequency step</option>
+        <option value="noisy">Noisy channel</option>
+        <option value="high">50 MHz carrier</option>
+        <option value="custom" disabled>Custom settings</option>
+      </select>
+      <form id="controls" autocomplete="off">
+        <div id="basic"></div>
+        <details><summary>Frame &amp; random seed</summary><div id="advanced"></div></details>
+      </form>
+    </aside>
+    <section>
+      <div id="error" role="alert" hidden></div>
+      <article class="panel">
+        <nav aria-label="Display mode">
+          <button data-view="waveform" aria-pressed="true">
+            <svg viewBox="0 0 24 24"><path d="M2 12h3l3-9 5 18 4-14 2 5h3"/></svg>Waveform
+          </button>
+          <button data-view="spectrum" aria-pressed="false">
+            <svg viewBox="0 0 24 24"><path d="M3 19v-5m4 5V8m5 11V3m5 16V9m4 10v-4"/></svg>Spectrum
+          </button>
+          <button data-view="tracking" aria-pressed="false">
+            <svg viewBox="0 0 24 24"><path d="M3 4v16h18M6 15l5-6 4 3 6-8"/></svg>Tracking
+          </button>
+          <span id="fs"></span>
+        </nav>
+        <div id="toolbar" class="row">
+          <div class="actions">
+            <label><input id="noise" type="checkbox">Show noise</label>
+            <label><input id="reference" type="checkbox" checked>Reference</label>
+          </div>
+          <div class="actions">
+            <button id="out" title="Zoom out" aria-label="Zoom out">−</button>
+            <span id="scale"></span>
+            <button id="in" title="Zoom in" aria-label="Zoom in">+</button>
+          </div>
+        </div>
+        <div id="screen">
+          <canvas aria-label="Signal plot"></canvas>
+          <div id="cursor" hidden></div><output id="readout" hidden></output>
+        </div>
+        <div class="row" id="timeline">
+          <select id="jump" aria-label="Jump to position">
+            <option value="start">Start</option>
+            <option value="payload" selected>Payload</option>
+            <option value="step">Midpoint</option>
+            <option value="manual" disabled>Manual</option>
+          </select>
+          <input type="range" min="0" step="any" id="position" aria-label="Waveform position">
+          <output id="time"></output>
+        </div>
+        <p id="note" hidden></p>
+      </article>
+      <article class="panel comparison">
+        <div class="row"><h2>Receiver comparison</h2><span id="payload"></span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Method</th><th>Mean offset</th><th>Freq. RMSE</th><th>Phase RMSE</th><th>Bit errors</th><th>BER</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+</body>
+</html>

@@ -59,7 +59,8 @@ class Recovery:
         return (np.rad2deg(burst.phase - self.phase) + 90) % 180 - 90
 
 
-def generate(cfg: Config) -> Burst:
+def generate(cfg: Config, carrier_hz: float = 0.0) -> Burst:
+    """Generate complex samples; phase and hz describe the residual after mixing."""
     rng = np.random.default_rng(cfg.seed)
     count = cfg.preamble + cfg.bits
     data = 2 * rng.integers(0, 2, count) - 1
@@ -72,7 +73,7 @@ def generate(cfg: Config) -> Burst:
     # After averaging one symbol, each noise component has variance N0/2 for Eb=1.
     sigma = np.sqrt(cfg.sps / (2 * 10 ** (cfg.ebn0_db / 10)))
     noise = sigma * (rng.normal(size=t.shape) + 1j * rng.normal(size=t.shape))
-    samples = data[:, None] * np.exp(1j * phase) + noise
+    samples = data[:, None] * np.exp(1j * (phase + 2 * np.pi * carrier_hz * t)) + noise
     hz = cfg.offset_hz + cfg.step_hz * (t[:, 0] >= step_time)
     return Burst(samples, data, t.mean(axis=1), phase.mean(axis=1), hz)
 
@@ -148,8 +149,7 @@ def measure(burst: Burst, result: Recovery, preamble: int) -> dict:
     }
 
 
-def simulate(cfg: Config):
-    burst = generate(cfg)
+def recover(cfg: Config, burst: Burst):
     estimates = {
         "Square-law": square_law(burst.samples, cfg.rate),
         "Costas loop": costas_loop(burst.samples, cfg.rate, cfg.bandwidth),
@@ -159,6 +159,10 @@ def simulate(cfg: Config):
     }
     metrics = {name: measure(burst, r, cfg.preamble) for name, r in results.items()}
     return burst, results, metrics
+
+
+def simulate(cfg: Config):
+    return recover(cfg, generate(cfg))
 
 
 def main():
