@@ -103,9 +103,14 @@ export function draw(canvas, run, noise, reference) {
       ctx.lineWidth = trace.dashed ? 1.15 : run.view === "waveform" && x.length < 650 ? 2 : 1.25;
       ctx.lineJoin = "round";
       ctx.beginPath();
+      // At deep zoom show the actual samples rather than smoothing over BPSK transitions.
+      const markSamples = run.view === "waveform" && !trace.dashed && width / x.length > 13;
+      ctx.fillStyle = trace.color;
       trace.values.forEach((v, i) => {
         const py = top + (row.high - v) * (bottom - top) / (row.high - row.low);
-        ctx.lineTo(left + width * i / (x.length-1), py);
+        const px = left + width * i / (x.length-1);
+        ctx.lineTo(px, py);
+        if (markSamples) ctx.fillRect(px-2, py-2, 4, 4);
       });
       ctx.stroke();
       ctx.setLineDash([]);

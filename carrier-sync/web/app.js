@@ -51,7 +51,10 @@ function addControl(key, [label, unit, min, max, step, initial]) {
 }
 
 function changed() {
-  $("#preset").value = "custom";
+  const match = Object.keys(presets).find(name =>
+    Object.keys(defaults).every(key => settings[key] === (presets[name][key] ?? defaults[key]))
+  );
+  $("#preset").value = match ?? "custom";
   update(160);
 }
 
